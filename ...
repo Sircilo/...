@@ -1,0 +1,1132 @@
+WindUI = loadstring(game:HttpGet('https://raw.githubusercontent.com/Footagesus/WindUI/main/dist/main.lua'))()
+Players = game:GetService("Players")
+RS = game:GetService("ReplicatedStorage")
+Run = game:GetService("RunService")
+TS = game:GetService("TweenService")
+UIS = game:GetService("UserInputService")
+VIM = game:GetService("VirtualInputManager")
+lp = Players.LocalPlayer
+Workspace = game:GetService("Workspace")
+getgenv().AttackEnabled = false
+getgenv().AttackRange = 1000
+getgenv().SelectedPlayer = nil
+getgenv().AbuseActive = false
+_G.G_ServerRegion = _G.G_ServerRegion or "Singapore"
+_G.G_JobId = _G.G_JobId or ""
+getgenv().IsServerHopping = getgenv().IsServerHopping or false
+
+_G.G_FruitM1         = _G.G_FruitM1         or false
+_G.G_VoidFruitM1     = _G.G_VoidFruitM1     or false
+_G.G_AttackPlayers   = _G.G_AttackPlayers   or false
+_G.G_AttackMobs      = _G.G_AttackMobs      or false
+_G.G_AutoFlee        = _G.G_AutoFlee        or false
+_G.G_AutoFleeHP      = _G.G_AutoFleeHP      or 30
+_G.G_translateSpeed  = _G.G_translateSpeed  or 50
+_G.G_translateAccel  = _G.G_translateAccel  or false
+_G.G_jumpHeight      = _G.G_jumpHeight      or 50
+_G.G_jumpEnabled     = _G.G_jumpEnabled     or false
+
+oX, oY, oZ = 0, 1.5, 3.5
+autoV4 = false
+v4Conn = nil
+playerListGui = nil
+playerListActive = false
+DashEnabled = false
+DashConn = nil
+DashDist = 1
+autoEquipVenom = false
+RemoveAnimEnabled = false
+RemoveAnimConn = nil
+SpinEnabled = false
+SpinConn = nil
+SpinSpeed = 5
+FlyEnabled = false
+FlyConn = nil
+FlySpeed = 50
+FlyBV = nil
+FlyBG = nil
+Unbreakable = false
+UnbreakConn = nil
+AnchorEnabled = false
+AnchorConn = nil
+ZoomEnabled = false
+ZoomConn = nil
+WalkOnWaterEnabled = false
+WalkOnWaterConn = nil
+NoclipEnabled = false
+NoclipConn = nil
+ActiveTween = nil
+SwimEnabled = false
+SwimConn = nil
+noLagEnabled = false
+misAnimacionesOff = false
+SoruInfinitoEnabled = false
+SoruAimbotEnabled = false
+SelectedSoruTarget = "Nearest"
+soruMaxDist = 100
+mouse = lp:GetMouse()
+TeleportEnabled = false
+SelectedPlayer = nil
+TeleportConnection = nil
+TweenSpeed = 350
+PredictionStrength = 0
+InstaTeleportEnabled = false
+InstaTpConnection = nil
+GhostTpEnabled = false
+GhostTpConnection = nil
+GhostCFrame = nil
+BlinkMode = false
+GHOST_RATIO = 3
+ghostFrameCounter = 0
+InfRangeAllPlayersEnabled = false
+InfRangeAllPlayersConnection = nil
+SpectateEnabled = false
+SpectateConnection = nil
+OriginalCamera = nil
+TrackTargetPart = "UpperTorso"
+flyGuiInstance = nil
+Net = RS.Modules.Net
+RegHit = Net["RE/RegisterHit"]
+RegAtk = Net["RE/RegisterAttack"]
+HttpService = game:GetService("HttpService")
+ReplicatedStorage = game:GetService("ReplicatedStorage")
+LocalPlayer = Players.LocalPlayer
+CONFIG_FILE = "CestianHub/config.json"
+local CestianConfigKeys = {
+    "AttackRange",
+    "TweenSpeed", "PredictionStrength", "BlinkMode", "GHOST_RATIO",
+    "DashEnabled", "DashDist", "SpinEnabled", "SpinSpeed",
+    "FlyEnabled", "FlySpeed", "NoclipEnabled", "WalkOnWaterEnabled",
+    "soruMaxDist",
+    "oX", "oY", "oZ",
+    "SoruInfinitoEnabled", "SoruAimbotEnabled", "SelectedSoruTarget",
+    "noLagEnabled", "RemoveAnimEnabled",
+    "G_ServerRegion",
+    "G_TwenV2_FlySpeed", "G_TwenV2_HeightOffset", "G_TwenV2_OrbitRadius",
+    "G_tpYOffset", "G_reachSize", "G_handleSize", "G_fovValue", "G_chamsTrans",
+    "G_FruitM1", "G_VoidFruitM1", "G_AttackPlayers", "G_AttackMobs",
+    "G_AutoFlee", "G_AutoFleeHP", "G_translateSpeed", "G_translateAccel",
+    "G_jumpHeight", "G_jumpEnabled"
+}
+local CestianConfigDirty = false
+local CestianConfigSaving = false
+local CestianConfigReady = false
+local function CestianEnsureFolder()
+    if typeof(isfolder) == "function" and typeof(makefolder) == "function" then
+        if not isfolder("CestianHub") then makefolder("CestianHub") end
+        return true
+    end
+    return false
+end
+local function CestianDeepCopy(v)
+    if type(v) ~= "table" then return v end
+    local c = {}
+    for k, val in pairs(v) do c[k] = CestianDeepCopy(val) end
+    return c
+end
+local function CestianCollectConfig()
+    local data = {}
+    for _, key in ipairs(CestianConfigKeys) do
+        local val = _G[key]
+        if val ~= nil then data[key] = CestianDeepCopy(val) end
+    end
+    data["G_tpYOffset"]    = _P and _P.tpYOffset    or 3
+    data["G_reachSize"]    = _P and _P.reachSize     or 10
+    data["G_handleSize"]   = _P and _P.handleSize    or 10
+    data["G_fovValue"]     = _P and _P.fovValue      or 70
+    data["G_chamsTrans"]   = _P and _P.chamsTrans    or 0.5
+    data["AttackRange"]    = getgenv().AttackRange   or 1000
+    data["TweenSpeed"]     = TweenSpeed  or 350
+    data["BlinkMode"]      = BlinkMode   or false
+    data["GHOST_RATIO"]    = GHOST_RATIO or 3
+    data["DashDist"]       = DashDist    or 1
+    data["SpinSpeed"]      = SpinSpeed   or 5
+    data["FlySpeed"]       = FlySpeed    or 50
+    data["soruMaxDist"]    = soruMaxDist or 100
+    data["oX"] = oX or 0
+    data["oY"] = oY or 1.5
+    data["oZ"] = oZ or 3.5
+    data["G_TwenV2_FlySpeed"]     = _G.TwenV2_FlySpeed     or 275
+    data["G_TwenV2_HeightOffset"] = _G.TwenV2_HeightOffset or 30
+    data["G_TwenV2_OrbitRadius"]  = _G.TwenV2_OrbitRadius  or 50
+    data["G_ServerRegion"]        = _G.G_ServerRegion       or "Singapore"
+    return data
+end
+local function CestianApplyConfig(data)
+    if type(data) ~= "table" then return end
+    if data["AttackRange"]     ~= nil then getgenv().AttackRange    = data["AttackRange"]     end
+    if data["TweenSpeed"]      ~= nil then TweenSpeed      = data["TweenSpeed"]      end
+    if data["BlinkMode"]       ~= nil then BlinkMode       = data["BlinkMode"]       end
+    if data["GHOST_RATIO"]     ~= nil then GHOST_RATIO     = data["GHOST_RATIO"]     end
+    if data["DashDist"]        ~= nil then DashDist        = data["DashDist"]        end
+    if data["SpinSpeed"]       ~= nil then SpinSpeed       = data["SpinSpeed"]       end
+    if data["FlySpeed"]        ~= nil then FlySpeed        = data["FlySpeed"]        end
+    if data["soruMaxDist"]     ~= nil then soruMaxDist     = data["soruMaxDist"]     end
+    if data["oX"]              ~= nil then oX              = data["oX"]              end
+    if data["oY"]              ~= nil then oY              = data["oY"]              end
+    if data["oZ"]              ~= nil then oZ              = data["oZ"]              end
+    if data["G_TwenV2_FlySpeed"]     ~= nil then _G.TwenV2_FlySpeed     = data["G_TwenV2_FlySpeed"]     end
+    if data["G_TwenV2_HeightOffset"] ~= nil then _G.TwenV2_HeightOffset = data["G_TwenV2_HeightOffset"] end
+    if data["G_TwenV2_OrbitRadius"]  ~= nil then _G.TwenV2_OrbitRadius  = data["G_TwenV2_OrbitRadius"]  end
+    if data["G_ServerRegion"]        ~= nil then _G.G_ServerRegion       = data["G_ServerRegion"]        end
+    if data["G_FruitM1"]             ~= nil then _G.G_FruitM1            = data["G_FruitM1"]             end
+    if data["G_VoidFruitM1"]         ~= nil then _G.G_VoidFruitM1        = data["G_VoidFruitM1"]         end
+    if data["G_AttackPlayers"]       ~= nil then _G.G_AttackPlayers      = data["G_AttackPlayers"]       end
+    if data["G_AttackMobs"]          ~= nil then _G.G_AttackMobs         = data["G_AttackMobs"]          end
+    if data["G_AutoFlee"]            ~= nil then _G.G_AutoFlee           = data["G_AutoFlee"]            end
+    if data["G_AutoFleeHP"]          ~= nil then _G.G_AutoFleeHP         = data["G_AutoFleeHP"]          end
+    if data["G_translateSpeed"]      ~= nil then _G.G_translateSpeed     = data["G_translateSpeed"]      end
+    if data["G_translateAccel"]      ~= nil then _G.G_translateAccel     = data["G_translateAccel"]      end
+    if data["G_jumpHeight"]          ~= nil then _G.G_jumpHeight         = data["G_jumpHeight"]          end
+    if data["G_jumpEnabled"]         ~= nil then _G.G_jumpEnabled        = data["G_jumpEnabled"]         end
+    if _P then
+        if data["G_tpYOffset"]  ~= nil then _P.tpYOffset  = data["G_tpYOffset"]  end
+        if data["G_reachSize"]  ~= nil then _P.reachSize   = data["G_reachSize"]  end
+        if data["G_handleSize"] ~= nil then _P.handleSize  = data["G_handleSize"] end
+        if data["G_fovValue"]   ~= nil then _P.fovValue    = data["G_fovValue"]   end
+        if data["G_chamsTrans"] ~= nil then _P.chamsTrans  = data["G_chamsTrans"] end
+    end
+end
+local function CestianSaveConfig(force)
+    if CestianConfigSaving then return false end
+    if not force and not CestianConfigDirty then return false end
+    if typeof(writefile) ~= "function" then return false end
+    CestianConfigSaving = true
+    local ok = pcall(function()
+        CestianEnsureFolder()
+        writefile(CONFIG_FILE, HttpService:JSONEncode(CestianCollectConfig()))
+    end)
+    if ok then CestianConfigDirty = false end
+    CestianConfigSaving = false
+    return ok
+end
+local function CestianLoadConfig()
+    if typeof(readfile) ~= "function" or typeof(isfile) ~= "function" then return false end
+    if not isfile(CONFIG_FILE) then return false end
+    local ok, data = pcall(function()
+        return HttpService:JSONDecode(readfile(CONFIG_FILE))
+    end)
+    if not ok or type(data) ~= "table" then return false end
+    CestianApplyConfig(data)
+    return true
+end
+task.defer(function()
+    CestianLoadConfig()
+    CestianConfigReady = true
+    task.spawn(function()
+        local lastRaw = nil
+        while task.wait(2) do
+            if not CestianConfigReady then continue end
+            local ok, raw = pcall(function()
+                return HttpService:JSONEncode(CestianCollectConfig())
+            end)
+            if ok and raw and raw ~= lastRaw then
+                lastRaw = raw
+                CestianConfigDirty = true
+            end
+            if CestianConfigDirty then
+                CestianSaveConfig(true)
+            end
+        end
+    end)
+end)
+Camera = workspace.CurrentCamera
+Lighting = game:GetService("Lighting")
+Stats = game:GetService("Stats")
+playerGui = LocalPlayer:FindFirstChild("PlayerGui")
+mainUI = playerGui and playerGui:FindFirstChild("Main")
+bottomHUD = mainUI and mainUI:FindFirstChild("BottomHUDList")
+inCombatUI = bottomHUD and bottomHUD:FindFirstChild("InCombat")
+Modules = ReplicatedStorage:WaitForChild("Modules", 10)
+Net = Modules and Modules:WaitForChild("Net", 10)
+RegisterAttack = Net and Net:WaitForChild("RE/RegisterAttack", 10)
+RegisterHit = Net and Net:WaitForChild("RE/RegisterHit", 10)
+RemoteSeed = Net and Net:FindFirstChild("seed")
+
+local FruitM1 = { maxVec = Vector3.new(9e30, 9e30, 9e30), on = false, conn = nil, clickConn = nil }
+function FruitM1.GetFruit()
+    local char = LocalPlayer.Character
+    if not char then return nil end
+    for _, tool in pairs(char:GetChildren()) do
+        if tool:IsA("Tool") and tool.ToolTip == "Blox Fruit" then
+            return tool
+        end
+    end
+    local backpack = LocalPlayer:FindFirstChild("Backpack")
+    if backpack then
+        for _, tool in pairs(backpack:GetChildren()) do
+            if tool:IsA("Tool") and tool.ToolTip == "Blox Fruit" then
+                return tool
+            end
+        end
+    end
+    return nil
+end
+function FruitM1.GetInterval(tool)
+    if not tool then return 0.1 end
+    local char = LocalPlayer.Character
+    if not char then return 0.1 end
+    local base
+    pcall(function()
+        local gui = LocalPlayer:FindFirstChild("PlayerGui")
+        local container = gui and gui:FindFirstChild("MovesetModules")
+        local mod = container and container:FindFirstChild(tool.Name)
+        local agg = mod and mod:FindFirstChild("LegacyDataAggregate")
+        local data = agg and require(agg)
+        if type(data) ~= "table" then return end
+        local cd
+        local aw = tool:FindFirstChild("AwakenedMoves")
+        if aw and aw:FindFirstChild("TAP") and type(data.Awakening) == "table" and type(data.Awakening.Cooldown) == "table" then
+            cd = data.Awakening.Cooldown.TAP
+        elseif type(data.Cooldown) == "table" then
+            cd = data.Cooldown.TAP
+        end
+        if type(cd) == "function" then cd = cd(tool) end
+        if type(cd) == "number" then base = cd end
+    end)
+    if type(base) ~= "number" then return 0.1 end
+    local tip = tool.ToolTip
+    if tip == "Blox Fruit" then tip = "Fruit" end
+    local tapCd = char:GetAttribute(tip .. "TAPCooldown") or 0
+    local nsuns = LocalPlayer:GetAttribute("NSUNS")
+    local speed = (1 - tapCd) * (nsuns and 0 or 1)
+    return base * speed * 1.5
+end
+function FruitM1.IsTrex(tool) return tool ~= nil and tool.Name == "T-Rex-T-Rex" end
+function FruitM1.IsTransformed(tool)
+    local rig = tool and tool:FindFirstChild("TransformedRigObject")
+    return rig ~= nil and rig.Value ~= nil
+end
+function FruitM1.IsDragon(tool) return tool ~= nil and tool.Name == "Dragon-Dragon" end
+function FruitM1.IsBlade(tool) return tool ~= nil and tool.Name == "Blade-Blade" end
+function FruitM1.IsPain(tool) return tool ~= nil and tool.Name == "Pain-Pain" end
+function FruitM1.IsControl(tool) return tool ~= nil and tool.Name == "Control-Control" end
+function FruitM1.IsGas(tool) return tool ~= nil and tool.Name == "Gas-Gas" end
+function FruitM1.MaxCombo(tool)
+    if FruitM1.IsTrex(tool) then return 4 end
+    if FruitM1.IsBlade(tool) then return 2 end
+    if FruitM1.IsPain(tool) then return 4 end
+    if FruitM1.IsControl(tool) then return 4 end
+    if FruitM1.IsGas(tool) then return 5 end
+    if FruitM1.IsDragon(tool) then
+        local char = LocalPlayer.Character
+        return (char and char:FindFirstChild("DragonHybrid")) and 5 or 3
+    end
+    return 5
+end
+function FruitM1.ScanTapFn(tool, fn)
+    local comboIdx, nextIdx, timerIdx, hasTool
+    local stateTable
+    for n = 1, 30 do
+        local ok2, v = pcall(debug.getupvalue, fn, n)
+        if not ok2 then break end
+        if v == tool then hasTool = true end
+        if type(v) == "number" then
+            if not comboIdx and v >= 1 and v <= 5 and v == math.floor(v) then
+                comboIdx = n
+            elseif not nextIdx and v > 1 then
+                nextIdx = n
+            end
+        elseif type(v) == "thread" and not timerIdx then
+            timerIdx = n
+        elseif type(v) == "table" and not stateTable then
+            local ok3, ability = pcall(function() return v.thisAbility end)
+            if ok3 and type(ability) == "number" and type(v.lastUseTime) == "number" then
+                stateTable = v
+            end
+        end
+    end
+    if stateTable then
+        return { tbl = stateTable, fn = fn }
+    end
+    if hasTool and comboIdx and nextIdx and timerIdx then
+        return { fn = fn, combo = comboIdx, next = nextIdx, timer = timerIdx }
+    end
+    return nil
+end
+function FruitM1.GetTapState(tool)
+    local ok, conns = pcall(getconnections, tool.Activated)
+    if not ok or type(conns) ~= "table" then return nil end
+    for _, c in ipairs(conns) do
+        local fn = c.Function
+        if fn then
+            local st = FruitM1.ScanTapFn(tool, fn)
+            if st then return st end
+            for n = 1, 8 do
+                local ok2, v = pcall(debug.getupvalue, fn, n)
+                if not ok2 then break end
+                if type(v) == "function" then
+                    st = FruitM1.ScanTapFn(tool, v)
+                    if st then return st end
+                end
+            end
+        end
+    end
+    return nil
+end
+function FruitM1.TapInterval(combo, maxCombo)
+    if _G.G_VoidFruitM1 and combo and maxCombo and combo >= maxCombo then return 1 end
+    local char = LocalPlayer.Character
+    local cd = 0
+    if char then cd = char:GetAttribute("FruitTAPCooldown") or 0 end
+    return 0.2 - cd
+end
+function FruitM1.Effect(tool, index, dir)
+    if not tool then return end
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if not hum or not hrp then return end
+    if FruitM1.IsGas(tool) then
+        task.defer(function()
+            pcall(function()
+                local Effect = require(game.ReplicatedStorage:WaitForChild("Effect"))
+                local container = game.ReplicatedStorage:FindFirstChild("EffectContainer")
+                local gas = container and container:FindFirstChild("Gas")
+                local name = char:FindFirstChild("GasRig") and "Transformed" or nil
+                local folder = name and gas:FindFirstChild(name) or gas
+                local tmpl = folder and folder:FindFirstChild("M1")
+                Effect.new(tmpl):play({
+                    Character = char,
+                    Index = index or 1,
+                    CFrame = CFrame.new(Vector3.new(0, 0, 0), dir or hrp.CFrame.LookVector) + hrp.Position,
+                })
+            end)
+        end)
+        return
+    end
+    if FruitM1.IsControl(tool) then
+        task.delay(0.05, function()
+            pcall(function()
+                local Effect = require(game.ReplicatedStorage:WaitForChild("Effect"))
+                local container = game.ReplicatedStorage:FindFirstChild("EffectContainer")
+                local cr = container and container:FindFirstChild("ControlRework")
+                local m1 = cr and cr:FindFirstChild("M1")
+                local tmpl = m1 and m1:FindFirstChild("Dagger_Outside")
+                Effect.new(tmpl):play({
+                    Origin = hrp.Position,
+                    Player = LocalPlayer,
+                    Combo = index or 1,
+                    Character = char,
+                    Root = hrp,
+                })
+            end)
+        end)
+        return
+    end
+    if FruitM1.IsPain(tool) then
+        task.delay(0.08, function()
+            pcall(function()
+                local Effect = require(game.ReplicatedStorage:WaitForChild("Effect"))
+                local container = game.ReplicatedStorage:FindFirstChild("EffectContainer")
+                local pain = container and container:FindFirstChild("Pain")
+                local name = char:FindFirstChild("PainTransformed") and "M1_Awakened" or "M1"
+                local tmpl = pain and pain:FindFirstChild(name)
+                Effect.new(tmpl):play({
+                    origin = hrp.Position,
+                    player = LocalPlayer,
+                    Combo = index or 1,
+                    Character = char,
+                    Root = hrp,
+                })
+            end)
+        end)
+        return
+    end
+    if FruitM1.IsBlade(tool) then
+        task.delay(0.1, function()
+            pcall(function()
+                local Effect = require(game.ReplicatedStorage:WaitForChild("Effect"))
+                local container = game.ReplicatedStorage:FindFirstChild("EffectContainer")
+                local blade = container and container:FindFirstChild("Blade")
+                local tmpl = blade and blade:FindFirstChild("M1")
+                Effect.new(tmpl):replicate({
+                    Root = hrp,
+                    Combo = index or 1,
+                    CFrame = CFrame.new(Vector3.new(0, 0, 0), dir or hrp.CFrame.LookVector) + hrp.Position,
+                    player = LocalPlayer,
+                })
+            end)
+        end)
+        return
+    end
+    if FruitM1.IsDragon(tool) then
+        task.delay(0.1, function()
+            pcall(function()
+                local Effect = require(game.ReplicatedStorage:WaitForChild("Effect"))
+                local container = game.ReplicatedStorage:FindFirstChild("EffectContainer")
+                local dragon2 = container and container:FindFirstChild("Dragon2")
+                local tmpl = dragon2 and dragon2:FindFirstChild("M1")
+                Effect.new(tmpl):replicate({
+                    player = LocalPlayer,
+                    Root = hrp,
+                    Combo = index or 1,
+                    MaxCombo = FruitM1.MaxCombo(tool),
+                    Hybrid = char:FindFirstChild("DragonHybrid") ~= nil,
+                    CFrame = CFrame.new(Vector3.new(0, 0, 0), dir or hrp.CFrame.LookVector) + hrp.Position,
+                })
+            end)
+        end)
+        return
+    end
+    if FruitM1.IsTrex(tool) then
+        local path = "Dino." .. (FruitM1.IsTransformed(tool) and "Transformed." or "") .. "TAP"
+        task.delay(0.1, function()
+            pcall(function()
+                local Effect = require(game.ReplicatedStorage:WaitForChild("Effect"))
+                Effect.new(Effect.getModule(path)):play({
+                    Character = char,
+                    ID = index or 1,
+                    player = LocalPlayer,
+                })
+            end)
+        end)
+        return
+    end
+    local fruit = tool.Name:match("^([^%-]+)")
+    local container = game.ReplicatedStorage:FindFirstChild("EffectContainer")
+    local folder = container and fruit and container:FindFirstChild(fruit)
+    local template = folder and folder:FindFirstChild("M1Combo")
+    if not template then return end
+    local filter = { char }
+    for _, childName in ipairs({ "_WorldOrigin", "Characters", "Enemies" }) do
+        local child = workspace:FindFirstChild(childName)
+        if child then table.insert(filter, child) end
+    end
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = filter
+    local onGround = workspace:Raycast(hrp.Position, -(hum.HipHeight + hrp.Size.Y * 0.5 + 4) * Vector3.new(0, 1, 0), params) ~= nil
+    local transformed = false
+    local flag = tool:FindFirstChild("IsTransformed")
+    if flag then transformed = flag.Value end
+    task.delay(0.1, function()
+        pcall(function()
+            local Effect = require(game.ReplicatedStorage:WaitForChild("Effect"))
+            Effect.new(template):replicate({
+                player = LocalPlayer,
+                hrp = hrp,
+                index = index or 1,
+                playerOnGround = onGround,
+                transformed = transformed,
+            })
+        end)
+    end)
+end
+function FruitM1.SetNormal(enabled)
+    FruitM1.on = enabled
+    if enabled then
+        if FruitM1.conn then task.cancel(FruitM1.conn) end
+        if FruitM1.clickConn then task.cancel(FruitM1.clickConn) end
+        FruitM1.clickConn = task.spawn(function()
+            local vu = game:GetService("VirtualUser")
+            while FruitM1.on do
+                pcall(function() vu:Button1Down(Vector2.new(1280, 672)) end)
+                task.wait(5)
+            end
+        end)
+        FruitM1.conn = task.spawn(function()
+            task.wait(2)
+            while FruitM1.on do
+                local fruit = FruitM1.GetFruit()
+                local char = LocalPlayer.Character
+                local myHRP = char and char:FindFirstChild("HumanoidRootPart")
+                local remote = fruit and fruit:FindFirstChild("LeftClickRemote")
+                if not fruit or not remote or not myHRP then
+                    task.wait(0.1)
+                    continue
+                end
+                if FruitM1.tapTool ~= fruit or (not FruitM1.tapState and tick() - (FruitM1.tapAt or 0) > 1) then
+                    FruitM1.tapTool = fruit
+                    FruitM1.tapAt = tick()
+                    FruitM1.tapState = FruitM1.GetTapState(fruit)
+                end
+                local st = FruitM1.tapState
+                local combo, nextT
+                if st then
+                    if st.tbl then
+                        if type(st.tbl.thisAbility) == "number" then combo = st.tbl.thisAbility end
+                        if type(st.tbl.lastUseTime) == "number" then nextT = st.tbl.lastUseTime end
+                    else
+                        local ok1, c = pcall(debug.getupvalue, st.fn, st.combo)
+                        local ok2, n = pcall(debug.getupvalue, st.fn, st.next)
+                        if ok1 and type(c) == "number" then combo = c end
+                        if ok2 and type(n) == "number" then nextT = n end
+                    end
+                end
+                if not combo or not nextT then
+                    if tick() - (FruitM1.fbAt or 0) > 1 then FruitM1.fbCombo = 1 end
+                    combo = FruitM1.fbCombo or 1
+                    nextT = 0
+                end
+                local stun = char:FindFirstChild("Stun")
+                local busy = char:FindFirstChild("Busy")
+                local isTrex = FruitM1.IsTrex(fruit)
+                local isDragon = FruitM1.IsDragon(fruit)
+                local isBlade = FruitM1.IsBlade(fruit)
+                local isGas = FruitM1.IsGas(fruit)
+                local dragonRig = isDragon and (char:FindFirstChild("EasternBloxfruitsDragon") or char:FindFirstChild("WesternDragonRig"))
+                local blocked = (stun and stun.Value > 0) or (busy and busy.Value) or dragonRig
+                local range = 500
+                local hit = false
+                if combo and nextT and not blocked and time() >= nextT then
+                    local maxCombo = _G.G_VoidFruitM1 and FruitM1.MaxCombo(fruit) or (FruitM1.MaxCombo(fruit) - 1)
+                    if maxCombo < 1 then maxCombo = 1 end
+                    if st and combo > maxCombo then
+                        combo = maxCombo
+                        if st.tbl then
+                            st.tbl.thisAbility = combo
+                        else
+                            pcall(debug.setupvalue, st.fn, st.combo, combo)
+                        end
+                    end
+                    local bestHRP, bestDist
+                    if _G.G_AttackPlayers then
+                        for _, player in pairs(Players:GetPlayers()) do
+                            if player ~= LocalPlayer and player.Character then
+                                local targetHRP = player.Character:FindFirstChild("HumanoidRootPart")
+                                local hum       = player.Character:FindFirstChild("Humanoid")
+                                if targetHRP and hum and hum.Health > 0 then
+                                    local dist = (targetHRP.Position - myHRP.Position).Magnitude
+                                    if dist < range and (not bestDist or dist < bestDist) then bestHRP, bestDist = targetHRP, dist end
+                                end
+                            end
+                        end
+                    end
+                    if _G.G_AttackMobs then
+                        local enemiesFolder = workspace:FindFirstChild("Enemies")
+                        if enemiesFolder then
+                            for _, npc in pairs(enemiesFolder:GetChildren()) do
+                                local targetHRP = npc:FindFirstChild("HumanoidRootPart")
+                                local hum       = npc:FindFirstChild("Humanoid")
+                                if targetHRP and hum and hum.Health > 0 then
+                                    local dist = (targetHRP.Position - myHRP.Position).Magnitude
+                                    if dist < range and (not bestDist or dist < bestDist) then bestHRP, bestDist = targetHRP, dist end
+                                end
+                            end
+                        end
+                    end
+                    if bestHRP then
+                        local dir = ((bestHRP.Position - myHRP.Position) * Vector3.new(1, 0, 1)).Unit
+                        local fireDir = (_G.G_VoidFruitM1 and combo >= maxCombo) and FruitM1.maxVec or dir
+                        if isTrex or isDragon or isBlade or isGas then
+                            pcall(function() remote:FireServer(fireDir, combo) end)
+                        else
+                            pcall(function() remote:FireServer(fireDir, combo, true) end)
+                        end
+                        if st then
+                            local nextCombo = combo < maxCombo and combo + 1 or 1
+                            local nextTime = time() + FruitM1.TapInterval(combo, maxCombo)
+                            if st.tbl then
+                                st.tbl.thisAbility = nextCombo
+                                st.tbl.lastUseTime = nextTime
+                                if st.tbl.prevTask then pcall(task.cancel, st.tbl.prevTask) end
+                                st.tbl.prevTask = task.delay(1, function()
+                                    st.tbl.thisAbility = 1
+                                end)
+                            else
+                                pcall(debug.setupvalue, st.fn, st.combo, nextCombo)
+                                pcall(debug.setupvalue, st.fn, st.next, nextTime)
+                                local okT, timer = pcall(debug.getupvalue, st.fn, st.timer)
+                                if okT and timer then pcall(task.cancel, timer) end
+                                pcall(debug.setupvalue, st.fn, st.timer, task.delay(1, function()
+                                    pcall(debug.setupvalue, st.fn, st.combo, 1)
+                                end))
+                            end
+                        else
+                            FruitM1.fbCombo = combo < maxCombo and combo + 1 or 1
+                            FruitM1.fbAt = tick()
+                        end
+                        FruitM1.Effect(fruit, combo, dir)
+                        hit = true
+                    end
+                end
+                if hit then
+                    if st then
+                        task.wait(0.05)
+                    else
+                        local w = FruitM1.TapInterval(combo, FruitM1.MaxCombo(fruit))
+                        if w < 0 then w = 0 end
+                        task.wait(w)
+                    end
+                else
+                    task.wait(0.1)
+                end
+            end
+        end)
+    else
+        if FruitM1.conn then
+            task.cancel(FruitM1.conn)
+            FruitM1.conn = nil
+        end
+        if FruitM1.clickConn then
+            task.cancel(FruitM1.clickConn)
+            FruitM1.clickConn = nil
+        end
+    end
+end
+if _G.G_FruitM1 then
+    task.defer(function() FruitM1.SetNormal(true) end)
+end
+
+local fleeConnection = nil
+local fleeTeleported = false
+local FLEE_Y = 530
+local FLEE_Z = 300
+local function GetFleeDestination()
+    local pid = game.PlaceId
+    if pid == 4442272183 or pid == 79091703265657 then
+        return Vector3.new(923, 126, 32852)
+    elseif pid == 7449423635 or pid == 100117331123089 then
+        return Vector3.new(-5027.03, 316.43, -3206.07)
+    end
+    return nil
+end
+local function RestoreFleeState()
+    pcall(function()
+        local char = LocalPlayer.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            hrp.AssemblyLinearVelocity = Vector3.zero
+            hrp.AssemblyAngularVelocity = Vector3.zero
+        end
+        if hum then
+            hum.PlatformStand = false
+            hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+            hum:ChangeState(Enum.HumanoidStateType.Running)
+        end
+    end)
+end
+local function StartAutoFlee()
+    if fleeConnection then return end
+    fleeConnection = task.spawn(function()
+        while _G.G_AutoFlee do
+            task.wait()
+            pcall(function()
+                if not _G.G_AutoFlee then return end
+                local char = LocalPlayer.Character
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                if not hum or not hrp or hum.Health <= 0 then return end
+                local hpPercent = (hum.Health / hum.MaxHealth) * 100
+                if hpPercent <= _G.G_AutoFleeHP then
+                    if not fleeTeleported then
+                        fleeTeleported = true
+                        local dest = GetFleeDestination()
+                        if dest then
+                            pcall(function()
+                                ReplicatedStorage.Remotes.CommF_:InvokeServer("requestEntrance", dest)
+                            end)
+                        end
+                    end
+                    local ySpeed = FLEE_Y
+                    local zSpeed = FLEE_Z
+                    local deltaTime = task.wait()
+                    local currentPos = hrp.Position
+                    local newPosition = currentPos + Vector3.new(0, ySpeed * deltaTime, zSpeed * deltaTime)
+                    hrp.AssemblyLinearVelocity = Vector3.zero
+                    hrp.AssemblyAngularVelocity = Vector3.zero
+                    hum:ChangeState(Enum.HumanoidStateType.Physics)
+                    hrp.CFrame = CFrame.new(newPosition) * (hrp.CFrame - hrp.Position)
+                elseif fleeTeleported then
+                    fleeTeleported = false
+                    RestoreFleeState()
+                end
+            end)
+        end
+        fleeConnection = nil
+        fleeTeleported = false
+        RestoreFleeState()
+    end)
+end
+local function StopAutoFlee()
+    fleeConnection = nil
+    fleeTeleported = false
+    RestoreFleeState()
+end
+
+local speedConn = nil
+local speedPropConn = nil
+local function ApplySpeed(humanoid)
+    if not humanoid then return end
+    humanoid.WalkSpeed = math.clamp(_G.G_translateSpeed, 1, 2000)
+end
+local function StartSpeedBoost()
+    if speedConn then return end
+    local function bind(char)
+        local humanoid = char:WaitForChild("Humanoid", 5)
+        if not humanoid then return end
+        ApplySpeed(humanoid)
+        if speedPropConn then speedPropConn:Disconnect() end
+        speedPropConn = humanoid:GetPropertyChangedSignal("WalkSpeed"):Connect(function()
+            if _G.G_translateAccel and humanoid.Health > 0 then
+                humanoid.WalkSpeed = math.clamp(_G.G_translateSpeed, 1, 2000)
+            end
+        end)
+    end
+    speedConn = LocalPlayer.CharacterAdded:Connect(bind)
+    if LocalPlayer.Character then bind(LocalPlayer.Character) end
+end
+local function StopSpeedBoost()
+    if speedConn then speedConn:Disconnect(); speedConn = nil end
+    if speedPropConn then speedPropConn:Disconnect(); speedPropConn = nil end
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChild("Humanoid")
+    if hum then hum.WalkSpeed = 16 end
+end
+
+local jumpConn = nil
+local function ApplyJump(humanoid)
+    if not humanoid then return end
+    if humanoid.UseJumpPower then
+        humanoid.JumpPower = _G.G_jumpEnabled and _G.G_jumpHeight or 50
+    else
+        humanoid.JumpHeight = _G.G_jumpEnabled and _G.G_jumpHeight or 7.2
+    end
+end
+local function StartHighJump()
+    if jumpConn then return end
+    local function bind(char)
+        local humanoid = char:WaitForChild("Humanoid", 5)
+        if not humanoid then return end
+        ApplyJump(humanoid)
+        humanoid:GetPropertyChangedSignal(humanoid.UseJumpPower and "JumpPower" or "JumpHeight"):Connect(function()
+            if _G.G_jumpEnabled then ApplyJump(humanoid) end
+        end)
+    end
+    jumpConn = LocalPlayer.CharacterAdded:Connect(bind)
+    if LocalPlayer.Character then
+        local h = LocalPlayer.Character:FindFirstChild("Humanoid")
+        if h then bind(LocalPlayer.Character) end
+    end
+end
+local function StopHighJump()
+    if jumpConn then jumpConn:Disconnect(); jumpConn = nil end
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        if hum.UseJumpPower then hum.JumpPower = 50 else hum.JumpHeight = 7.2 end
+    end
+end
+if _G.G_translateAccel then StartSpeedBoost() end
+if _G.G_jumpEnabled then StartHighJump() end
+if _G.G_AutoFlee then StartAutoFlee() end
+
+if getgenv().TwenV2Loaded then
+    local StarterGui = game:GetService("StarterGui")
+    pcall(function()
+        StarterGui:SetCore("SendNotification", {
+            Title = "Twen V2",
+            Text = "¡El script ya está en ejecución!",
+            Duration = 3
+        })
+    end)
+end
+getgenv().TwenV2Loaded = true
+_G.TwenV2_Enabled = false
+_G.TwenV2_FlySpeed = 275
+_G.TwenV2_HeightOffset = 30
+_G.TwenV2_OrbitRadius = 50
+_G.TwenV2_OrbitInterval = 0.016
+_G.TwenV2_NoTeleportRange = 300
+_G.TwenV2_CurrentTarget = nil
+_G.TwenV2_TargetLockTime = 0
+_G.TwenV2_TargetHistory = {}
+_G.TwenV2_StartTime = 0
+_G.TwenV2_HistoryWindow = 0.35
+_G.TwenV2_ClearTimeout = 10
+_G.TwenV2_SafeZonePositions = {
+    World1 = {
+        { pos = Vector3.new(-3000, 250, 2057), radius = 700 },
+        { pos = Vector3.new(1101, 16, 1446), radius = 400 },
+    },
+    World2 = {
+        { pos = Vector3.new(-12, 29, 2840), radius = 200 },
+        { pos = Vector3.new(-376, 149, 307), radius = 150 },
+        { pos = Vector3.new(-6437, 306, -4730), radius = 150 },
+    },
+    World3 = {
+        { pos = Vector3.new(-338, 21, 5539), radius = 200 },
+        { pos = Vector3.new(-12550, 337, -7506), radius = 400 },
+        { pos = Vector3.new(-5046, 315, -2993), radius = 300 },
+        { pos = Vector3.new(-16228, 9, 443), radius = 300 },
+        { pos = Vector3.new(28695, 14959, -81), radius = 10000 },
+        { pos = Vector3.new(9637, -1989, 9618), radius = 10000 },
+    }
+}
+local TwenV2_TeleportPauseUntil = 0
+local TwenV2_LastTeleportTicks = {}
+local TwenV2_TeleportFails = {}
+local TwenV2_BlockedEntrances = {}
+local TwenV2_FlightConn = nil
+local TwenV2_Attachment = nil
+local TwenV2_LinearVelocity = nil
+local TwenV2_AntiGravity = nil
+local TwenV2_OrbitOffset = nil
+local TwenV2_NextOrbitTime = 0
+local function TwenV2_SetCharNoclip(char, enabled)
+    if not char then return end
+    for _, part in ipairs(char:GetDescendants()) do
+        if part:IsA("BasePart") then
+            part.CanCollide = not enabled
+        end
+    end
+end
+local function TwenV2_GetCurrentWorldEntrances()
+    local pool = {}
+    local placeId = game.PlaceId
+    if table.find({2753915549, 85211729168715}, placeId) then
+        pool = {
+            { Arg = Vector3.new(61163.85, 11.68, 1819.78), Dest = Vector3.new(61164, 5, 1820) },
+            { Arg = Vector3.new(3864.68, 6.73, -1926.21), Dest = Vector3.new(3865, 5, -1926) },
+            { Arg = Vector3.new(-4607.82, 874.39, -1667.55), Dest = Vector3.new(-4608, 873, -1668) },
+            { Arg = Vector3.new(-7894.61, 5547.14, -380.29), Dest = Vector3.new(-7895, 5546, -380) }
+        }
+    elseif table.find({4442272183, 79091703265657}, placeId) then
+        pool = {
+            { Arg = Vector3.new(2285, 15, 882), Dest = Vector3.new(2285, 15, 882) },
+            { Arg = Vector3.new(-380, 350, 630), Dest = Vector3.new(-380, 350, 630) },
+            { Arg = Vector3.new(924, 125, 32882), Dest = Vector3.new(924, 125, 32882) },
+            { Arg = Vector3.new(-6491, 116, -107), Dest = Vector3.new(-6491, 116, -107) }
+        }
+    elseif table.find({7449423635, 100117331123089}, placeId) then
+        pool = {
+            { Arg = Vector3.new(5678, 1013, -312), Dest = Vector3.new(5678, 1013, -312) },
+            { Arg = Vector3.new(-12551, 337, -7507), Dest = Vector3.new(-12551, 337, -7507) },
+            { Arg = Vector3.new(-5038, 315, -3135), Dest = Vector3.new(-5038, 315, -3135) },
+            { Arg = Vector3.new(-5098, 317, -3179), Dest = Vector3.new(-16813, 58, 305) },
+        }
+    end
+    return pool
+end
+local function TwenV2_UpdatePositionHistory()
+    local now = os.clock()
+    local activePlayers = {}
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer then
+            activePlayers[plr] = true
+            local char = plr.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if hrp and hum and hum.Health > 0 then
+                if not _G.TwenV2_TargetHistory[plr] then
+                    _G.TwenV2_TargetHistory[plr] = {}
+                end
+                local history = _G.TwenV2_TargetHistory[plr]
+                table.insert(history, { time = now, pos = hrp.Position, vel = hrp.AssemblyLinearVelocity })
+                while #history > 0 and (now - history[1].time) > _G.TwenV2_HistoryWindow do
+                    table.remove(history, 1)
+                end
+            end
+        end
+    end
+    for plr, history in pairs(_G.TwenV2_TargetHistory) do
+        if not activePlayers[plr] or not plr:IsDescendantOf(Players) then
+            _G.TwenV2_TargetHistory[plr] = nil
+        elseif #history == 0 then
+            _G.TwenV2_TargetHistory[plr] = nil
+        else
+            local lastRecord = history[#history]
+            if (now - lastRecord.time) > _G.TwenV2_ClearTimeout then
+                _G.TwenV2_TargetHistory[plr] = nil
+            end
+        end
+    end
+end
+local function TwenV2_GetPredictedPosition(plr)
+    if not plr or not plr.Character then return nil end
+    local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return nil end
+    local history = _G.TwenV2_TargetHistory[plr]
+    local currentPos = hrp.Position
+    local currentVel = hrp.AssemblyLinearVelocity
+    local ping = 0.04
+    pcall(function()
+        ping = Stats.Network.ServerStatsItem["Data Ping"]:GetValue() / 1000
+    end)
+    if not history or #history < 3 then
+        local t = math.clamp(ping, 0.03, 0.25)
+        local pos = currentPos + (currentVel * t)
+        if pos.Y < hrp.Position.Y then
+            pos = Vector3.new(pos.X, hrp.Position.Y, pos.Z)
+        end
+        return pos
+    end
+    local count = #history
+    local now = os.clock()
+    local totalWeight = 0
+    local weightedVel = Vector3.new(0, 0, 0)
+    for i = 2, count do
+        local prev = history[i - 1]
+        local curr = history[i]
+        local dt = curr.time - prev.time
+        if dt > 0.001 then
+            local instVel = (curr.pos - prev.pos) / dt
+            local weight = math.exp((curr.time - now) / 0.1)
+            weightedVel = weightedVel + (instVel * weight)
+            totalWeight = totalWeight + weight
+        end
+    end
+    local historyVel = (totalWeight > 0) and (weightedVel / totalWeight) or currentVel
+    local finalVel = historyVel:Lerp(currentVel, 0.3)
+    if finalVel.Magnitude > 280 then
+        finalVel = finalVel.Unit * 280
+    end
+    local oldest = history[1]
+    local mid = history[math.floor(count / 2)]
+    local newest = history[count]
+    local dt1 = mid.time - oldest.time
+    local dt2 = newest.time - mid.time
+    local accel = Vector3.new(0, 0, 0)
+    if dt1 > 0.005 and dt2 > 0.005 then
+        local v1 = (mid.pos - oldest.pos) / dt1
+        local v2 = (newest.pos - mid.pos) / dt2
+        accel = (v2 - v1) / ((dt1 + dt2) * 0.5)
+    end
+    if accel.Magnitude > 150 then
+        accel = accel.Unit * 150
+    end
+    local oldDir = (mid.pos - oldest.pos)
+    local newDir = (newest.pos - mid.pos)
+    if oldDir.Magnitude > 1 and newDir.Magnitude > 1 then
+        local dirDot = math.clamp(oldDir.Unit:Dot(newDir.Unit), 0, 1)
+        accel = accel * dirDot
+    end
+    local myChar = LocalPlayer.Character
+    local myHRP = myChar and myChar:FindFirstChild("HumanoidRootPart")
+    local predTime = 0.15
+    if myHRP then
+        local dist = (currentPos - myHRP.Position).Magnitude
+        local flightTime = dist / _G.TwenV2_FlySpeed
+        predTime = math.clamp((flightTime * 0.55) + ping, 0.04, 0.45)
+    end
+    local predictedPos = currentPos + (finalVel * predTime) + (0.5 * accel * (predTime ^ 2))
+    local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+    if hum then
+        local state = hum:GetState()
+        if state == Enum.HumanoidStateType.Freefall then
+            local gravity = workspace.Gravity
+            predictedPos = predictedPos - Vector3.new(0, 0.5 * gravity * (predTime ^ 2), 0)
+        end
+    end
+    if predictedPos.Y < hrp.Position.Y then
+        predictedPos = Vector3.new(predictedPos.X, hrp.Position.Y, predictedPos.Z)
+    end
+    return predictedPos
+end
+local function TwenV2_ClearFlightComponents()
+    if TwenV2_LinearVelocity then TwenV2_LinearVelocity:Destroy() TwenV2_LinearVelocity = nil end
+    if TwenV2_AntiGravity then TwenV2_AntiGravity:Destroy() TwenV2_AntiGravity = nil end
+    if TwenV2_Attachment then TwenV2_Attachment:Destroy() TwenV2_Attachment = nil end
+end
+local function TwenV2_SetupFlightComponents(hrp)
+    TwenV2_ClearFlightComponents()
+    local att = Instance.new("Attachment")
+    att.Name = "TwenV2_FlightAttachment"
+    att.Parent = hrp
+    TwenV2_Attachment = att
+    local lv = Instance.new("LinearVelocity")
+    lv.Name = "TwenV2_FlightVelocity"
+    lv.MaxForce = math.huge
+    lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
+    lv.VectorVelocity = Vector3.new(0, 0, 0)
+    lv.Attachment0 = att
+    lv.Parent = hrp
+    TwenV2_LinearVelocity = lv
+    local totalMass = 0
+    local char = hrp.Parent
+    if char then
+        for _, part in ipairs(char:GetDescendants()) do
+            if part:IsA("BasePart") and not part.Massless then
+                totalMass = totalMass + part:GetMass()
+            end
+        end
+    end
+    local vf = Instance.new("VectorForce")
+    vf.Name = "TwenV2_AntiGravity"
+    vf.ApplyAtCenterOfMass = true
+    vf.Attachment0 = att
+    vf.Force = Vector3.new(0, totalMass * workspace.Gravity, 0)
+    vf.Parent = hrp
+    TwenV2_AntiGravity = vf
+end
+local function TwenV2_FlyToTarget(plr)
+    if not plr or not plr.Character then return end
+    local myChar = LocalPlayer.Character
+    local myHRP = myChar and myChar:FindFirstChild("HumanoidRootPart")
+    local tgHRP = plr.Character:FindFirstChild("HumanoidRootPart")
+    if not myHRP or not tgHRP then return end
+    if os.clock() < TwenV2_TeleportPauseUntil then
+        if TwenV2_LinearVelocity then TwenV2_LinearVelocity.VectorVelocity = Vector3.new(0, 0, 0) end
+        myHRP.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+        return
+    end
+    local rawTargetPos = TwenV2_GetPredictedPosition(plr) or tgHRP.Position
+    local now = os.clock()
+    if not TwenV2_OrbitOffset or now >= TwenV2_NextOrbitTime then
+        local maxRadius = _G.TwenV2_OrbitRadius or 50
+        local distance = math.random(1, maxRadius)
+        local dir = Vector3.new(math.random() * 2 - 1, math.random() * 2 - 1, math.random() * 2 - 1)
+        if dir.Magnitude > 0 then dir = dir.Unit end
+        TwenV2_OrbitOffset = dir * distance
+        TwenV2_NextOrbitTime = now + (_G.TwenV2_OrbitInterval or 0.016)
+    end
+    local targetPos = rawTargetPos + TwenV2_OrbitOffset
+    local dir = targetPos - myHRP.Position
+    local flySpeed = _G.TwenV2_FlySpeed
+    local distToTargetCenter = (rawTargetPos - myHRP.Position).Magnitude
+    local directFlightTime = distToTargetCenter / _G.TwenV2_FlySpeed
+    local bestEntrance = nil
+    local bestTotalTime = directFlightTime
+    local teleportPenalty = 1.5
+    local pool = TwenV2_GetCurrentWorldEntrances()
+    if distToTargetCenter < (_G.TwenV2_NoTeleportRange or 300) then
+        pool = {}
+    end
+    for _, e in ipairs(pool) do
+        if TwenV2_BlockedEntrances[e.Arg] then continue end
+        local destDistToTarget = (e.Dest - rawTargetPos).Magnitude
+        local totalTimeViaPortal = (destDistToTarget / _G.TwenV2_FlySpeed) + teleportPenalty
+        if totalTimeViaPortal < bestTotalTime then
+            if (distToTargetCenter - destDistToTarget) > 150 then
+                bestTotalTime = totalTimeViaPortal
+                bestEntrance = e
+            end
+        end
+    end
+    if bestEntrance then
+        local lastTime = TwenV2_LastTeleportTicks[bestEntrance.Arg] or 0
+        if os.clock() - lastTime > 4 then
+            TwenV2_LastTeleportTicks[bestEntrance.Arg] = os.clock()
+            TwenV2_TeleportPauseUntil = os.clock() + 1.2
+            local preDist = (myHRP.Position - bestEntrance.Dest).Magnitude
+            if TwenV2_LinearVelocity then TwenV2_LinearVelocity.VectorVelocity = Vector3.new(0, 0, 0) end
+            myHRP.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+            task.spawn(function()
+                pcall(function()
+                    local commF = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_")
+                    commF:InvokeServer("requestEntrance", bestEntrance.Arg)
+                end)
+            end)
+            task.spawn(function()
+                task.wait(1.5)
+                local char = LocalPlayer.Character
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                if hrp then
+                    local postDist = (hrp.Position - bestEntrance.Dest).Magnitude
+                    if postDist > 150 and postDist >= preDist * 0.5 then
+                        local fails = (TwenV2_TeleportFails[bestEntrance.Arg] or 0) + 1
+                        TwenV2_TeleportFails[bestEntrance.Arg] = fails
+                        if fails >= 3 then
+                            TwenV2_BlockedEntrances[bestEntrance.Arg] = true
+                        end
+                    end
+                end
+            end)
+            return
+        end
+    end
+    local needSetup = not TwenV2_LinearVelocity or TwenV2_LinearVelocity.Parent ~= myHRP
+    if needSetup then TwenV2_SetupFlightComponents(myHRP) end
+    TwenV2_LinearVelocity.Vecto... (Tiempo restante: 528 KB)
